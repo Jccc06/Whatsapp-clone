@@ -126,7 +126,6 @@ input[type="file"] {
 
 .btn,
 .mensajes__form button,
-.mensaje__archivo button,
 .mensajes__cerrar {
   min-height: 42px;
   padding: 0 16px;
@@ -140,7 +139,6 @@ input[type="file"] {
 
 .btn:hover,
 .mensajes__form button:hover,
-.mensaje__archivo button:hover,
 .mensajes__cerrar:hover {
   filter: brightness(1.04);
   transform: translateY(-1px);
@@ -149,7 +147,6 @@ input[type="file"] {
 
 .btn:active,
 .mensajes__form button:active,
-.mensaje__archivo button:active,
 .mensajes__cerrar:active {
   transform: translateY(0);
 }

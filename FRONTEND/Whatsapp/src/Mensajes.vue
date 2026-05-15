@@ -17,7 +17,8 @@ const conectados = ref(0);
 const nombreUsuario = ref('');
 const imgUsuario = ref('');
 const logueado = ref(false);
-var archivo = null;
+const archivo = ref(null);
+const archivoInput = ref(null);
 
 let cancelarEscuchaAuth = null;
 
@@ -42,41 +43,16 @@ function cerrarSesion() {
 }
 
 function adjuntarArchivo(e) {
-  archivo = e.target.files[0] || null;
-}
-
-function obtenerNombreArchivo(url) {
-  const ruta = new URL(url).pathname;
-  const nombre = ruta.split('/').pop();
-  return decodeURIComponent(nombre || 'archivo');
-}
-
-async function descargarArchivo(mensaje) {
-  if (!mensaje.archivoUrl) return;
-
-  try {
-    const respuesta = await fetch(mensaje.archivoUrl);
-    const blob = await respuesta.blob();
-    const urlDescarga = URL.createObjectURL(blob);
-    const enlace = document.createElement('a');
-
-    enlace.href = urlDescarga;
-    enlace.download = mensaje.archivoNombre || obtenerNombreArchivo(mensaje.archivoUrl);
-    enlace.click();
-
-    URL.revokeObjectURL(urlDescarga);
-  } catch {
-    window.open(mensaje.archivoUrl, '_blank');
-  }
+  archivo.value = e.target.files[0] || null;
 }
 
 async function subirArchivo() {
-  if (!archivo) {
+  if (!archivo.value) {
     return null;
   }
 
-  const nombre = 'chat/' + Date.now() + '-' + archivo.name;
-  const { error } = await supabase.storage.from('ArchivosAdjuntos').upload(nombre, archivo);
+  const nombre = 'chat/' + Date.now() + '-' + archivo.value.name;
+  const { error } = await supabase.storage.from('ArchivosAdjuntos').upload(nombre, archivo.value);
 
   if (error) {
     return null;
@@ -86,9 +62,9 @@ async function subirArchivo() {
 
   return {
     url: data.publicUrl,
-    nombre: archivo.name,
-    tipo: archivo.type,
-    esImagen: archivo.type.startsWith('image/')
+    nombre: archivo.value.name,
+    tipo: archivo.value.type,
+    esImagen: archivo.value.type.startsWith('image/')
   };
 }
 
@@ -138,11 +114,15 @@ async function enviar() {
   const mensaje = texto.value.trim();
   const user = auth.currentUser;
 
-  if ((!mensaje && !archivo) || !user) {
+  if ((!mensaje && !archivo.value) || !user) {
     return;
   }
 
   const datosArchivo = await subirArchivo();
+
+  if (archivo.value && !datosArchivo) {
+    return;
+  }
 
   socket.emit('mensajeTexto', {
     chatId: chatActivo.value,
@@ -156,7 +136,11 @@ async function enviar() {
   });
 
   texto.value = '';
-  archivo = null;
+  archivo.value = null;
+
+  if (archivoInput.value) {
+    archivoInput.value.value = '';
+  }
 }
 
 onMounted(() => {
@@ -229,10 +213,13 @@ onUnmounted(() => {
                 alt="Imagen compartida"
                 class="mensaje__imagen"
               >
-              <p v-else>{{ mensaje.archivoNombre || 'Archivo adjunto' }}</p>
-              <button type="button" @click="descargarArchivo(mensaje)">
+              <p>{{ mensaje.archivoNombre || 'Archivo adjunto' }}</p>
+              <a
+                :href="mensaje.archivoUrl + '?download'"
+                download
+              >
                 Descargar
-              </button>
+              </a>
             </div>
           </div>
         </article>
@@ -244,7 +231,7 @@ onUnmounted(() => {
           type="text"
           placeholder="Escribe un mensaje"
         >
-        <input type="file" @change="adjuntarArchivo">
+        <input ref="archivoInput" type="file" @change="adjuntarArchivo">
         <button type="submit">Enviar</button>
       </form>
     </main>
