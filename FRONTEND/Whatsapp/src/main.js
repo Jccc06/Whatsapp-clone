@@ -1,7 +1,7 @@
 import './assets/main.css'
 import { createRouter, createWebHistory } from 'vue-router';
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
+import { getAuth, onAuthStateChanged } from "firebase/auth";
 import { createApp } from 'vue'
 import App from './App.vue'
 import Login from './Login.vue';
@@ -41,10 +41,18 @@ const app = createApp(App);
 app.use(router)
 app.mount('#app');
 
+function esperarUsuario(auth) {
+  return new Promise((resolve) => {
+    const cancelar = onAuthStateChanged(auth, (user) => {
+      cancelar();
+      resolve(user);
+    });
+  });
+}
 
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const auth = getAuth();
-  const user = auth.currentUser;
+  const user = auth.currentUser || await esperarUsuario(auth);
 
   if (to.meta.requiresAuth && !user) {
     next('/iniciarSesion'); 

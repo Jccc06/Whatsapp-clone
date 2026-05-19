@@ -6,7 +6,9 @@ import { useRouter } from 'vue-router';
 import { supabase } from './supabase';
 
 const router = useRouter();
-const socket = io('http://localhost:3001/');
+// Si existe la variable de entorno la usa, si no, asume que estás en desarrollo local
+const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:3001';
+const socket = io(socketUrl);
 const auth = getAuth();
 
 const texto = ref('');
@@ -19,6 +21,8 @@ const imgUsuario = ref('');
 const logueado = ref(false);
 const archivo = ref(null);
 const archivoInput = ref(null);
+const socketEstado = ref('Conectando');
+const socketError = ref('');
 
 let cancelarEscuchaAuth = null;
 
@@ -110,6 +114,21 @@ function actualizarConectados(total) {
   conectados.value = total;
 }
 
+function actualizarSocketConectado() {
+  socketEstado.value = 'Conectado';
+  socketError.value = '';
+  socket.emit('entrarChat', chatActivo.value);
+}
+
+function actualizarSocketDesconectado() {
+  socketEstado.value = 'Desconectado';
+}
+
+function mostrarErrorSocket(error) {
+  socketEstado.value = 'Error de conexion';
+  socketError.value = error.message || 'No se pudo conectar con el backend.';
+}
+
 async function enviar() {
   const mensaje = texto.value.trim();
   const user = auth.currentUser;
@@ -149,6 +168,9 @@ onMounted(() => {
   socket.on('mensajesChat', recibirMensajesChat);
   socket.on('mensaje', recibirMensaje);
   socket.on('conectados', actualizarConectados);
+  socket.on('connect', actualizarSocketConectado);
+  socket.on('disconnect', actualizarSocketDesconectado);
+  socket.on('connect_error', mostrarErrorSocket);
 });
 
 onUnmounted(() => {
@@ -160,6 +182,9 @@ onUnmounted(() => {
   socket.off('mensajesChat', recibirMensajesChat);
   socket.off('mensaje', recibirMensaje);
   socket.off('conectados', actualizarConectados);
+  socket.off('connect', actualizarSocketConectado);
+  socket.off('disconnect', actualizarSocketDesconectado);
+  socket.off('connect_error', mostrarErrorSocket);
 });
 </script>
 
@@ -192,10 +217,14 @@ onUnmounted(() => {
     <main class="mensajes__contenido">
       <header class="mensajes__header">
         <h2>{{ chats.find((chat) => chat.id === chatActivo)?.nombre || 'Chat' }}</h2>
-        <span>{{ conectados }} conectados</span>
+        <span>{{ conectados }} conectados · {{ socketEstado }}</span>
       </header>
 
       <div class="mensajes__lista">
+        <p v-if="socketError" class="mensajes__error">
+          Backend: {{ socketError }}
+        </p>
+
         <p v-if="mensajes.length === 0" class="mensajes__vacio">
           Todavia no hay mensajes.
         </p>
@@ -358,6 +387,16 @@ onUnmounted(() => {
   margin-top: 28px;
   color: #64748b;
   text-align: center;
+  font-weight: 800;
+}
+
+.mensajes__error {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(223, 77, 93, 0.36);
+  border-radius: 8px;
+  background: rgba(223, 77, 93, 0.1);
+  color: #9d2635;
   font-weight: 800;
 }
 

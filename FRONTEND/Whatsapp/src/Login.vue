@@ -29,6 +29,7 @@ const email = ref('');
 const password = ref('');
 const name = ref('');
 const avatar = ref(avatares[0]);
+const mensajeError = ref('');
 var archivoAvatar = null;
 
 const router = useRouter();
@@ -77,6 +78,7 @@ async function subirAvatar() {
 }
 
 async function registro() {
+  mensajeError.value = '';
   const avatarFinal = await subirAvatar();
 
   createUserWithEmailAndPassword(auth, email.value, password.value)
@@ -91,11 +93,14 @@ async function registro() {
       imgUsuario.value = avatarFinal;
       router.push({ name: 'was' });
     })
-    .catch(() => {});
+    .catch((error) => {
+      mensajeError.value = obtenerMensajeError(error);
+    });
 }
 
 // LOGIN EMAIL
 async function iniciaSesionEmailPassword() {
+  mensajeError.value = '';
   const avatarFinal = await subirAvatar();
 
   signInWithEmailAndPassword(auth, email.value, password.value)
@@ -109,16 +114,41 @@ async function iniciaSesionEmailPassword() {
     .then(() => {
       router.push({ name: 'was' });
     })
-    .catch(() => {});
+    .catch((error) => {
+      mensajeError.value = obtenerMensajeError(error);
+    });
 }
 
 // LOGIN GOOGLE
 function iniciaSesion() {
+  mensajeError.value = '';
   signInWithPopup(auth, provider)
     .then(() => {
       router.push({ name: 'was' });
     })
-    .catch(() => {});
+    .catch((error) => {
+      mensajeError.value = obtenerMensajeError(error);
+    });
+}
+
+function obtenerMensajeError(error) {
+  if (error.code === 'auth/unauthorized-domain') {
+    return 'Este dominio no esta autorizado en Firebase Auth. Anade el dominio de Render en Firebase Console > Authentication > Settings > Authorized domains.';
+  }
+
+  if (error.code === 'auth/popup-closed-by-user') {
+    return 'La ventana de Google se cerro antes de terminar el inicio de sesion.';
+  }
+
+  if (error.code === 'auth/popup-blocked') {
+    return 'El navegador bloqueo la ventana de Google. Permite popups para este sitio.';
+  }
+
+  if (error.code === 'auth/invalid-credential') {
+    return 'Email o contrasena incorrectos.';
+  }
+
+  return error.message || 'No se pudo iniciar sesion.';
 }
 </script>
 
@@ -138,6 +168,10 @@ function iniciaSesion() {
     <!-- LOGIN / REGISTRO -->
     <div v-else class="landing">
       <h2>Accede a tus chats</h2>
+
+      <p v-if="mensajeError" class="error-login">
+        {{ mensajeError }}
+      </p>
 
       <form @submit.prevent="registro" class="formulario">
           

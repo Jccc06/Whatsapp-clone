@@ -1,19 +1,60 @@
 const express = require('express')
+const path = require('node:path');
 const {createServer} = require('node:http');
 const { Server } = require("socket.io");
 const app = express()
-const port = 3001
+const port = process.env.PORT || 3001
+
+const allowedOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:3001',
+    'http://127.0.0.1:3001',
+    'https://whatsapp-7770f.web.app',
+    'https://whatsapp-7770f.firebaseapp.com',
+    'https://whatsapp-clone-lpig.onrender.com'm,
+    ...(process.env.CLIENT_ORIGINS || '')
+        .split(',')
+        .map((origin) => origin.trim())
+        .filter(Boolean)
+];
+
+function isAllowedOrigin(origin) {
+    if (!origin) {
+        return true;
+    }
+
+    if (allowedOrigins.includes(origin)) {
+        return true;
+    }
+
+    try {
+        return new URL(origin).hostname.endsWith('.onrender.com');
+    } catch {
+        return false;
+    }
+}
 
 const server = createServer(app);
 
 const io = new Server(server, {
   cors: {
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    origin: (origin, callback) => {
+        callback(null, isAllowedOrigin(origin));
+    },
     methods: ['GET', 'POST'],
   },
 });
 
-app.use(express.static('public'));
+app.use(express.static(path.join(__dirname, 'public')));
+
+app.get('/health', (req, res) => {
+    res.json({ ok: true });
+});
+
+app.get(/.*/, (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+});
 var count = 0;
 
 const chats = [
