@@ -12,7 +12,7 @@ const allowedOrigins = [
     'http://127.0.0.1:3001',
     'https://whatsapp-7770f.web.app',
     'https://whatsapp-7770f.firebaseapp.com',
-    'https://whatsapp-clone-lpig.onrender.com'm,
+    'https://whatsapp-clone-lpig.onrender.com',
     ...(process.env.CLIENT_ORIGINS || '')
         .split(',')
         .map((origin) => origin.trim())
